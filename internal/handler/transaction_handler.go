@@ -22,7 +22,7 @@ func NewTransactionHandler(repo *repository.TransactionRepository) *TransactionH
 }
 
 // ListTransactions returns transactions with optional filters
-// GET /api/transactions?account_id=1&category_id=2&uncategorized=true&start_date=2025-01-01&end_date=2025-01-31&limit=100&offset=0
+// GET /api/transactions?account_id=1&category_id=2&category_type=2&batch_id=3&uncategorized=true&start_date=2025-01-01&end_date=2025-01-31&limit=100&offset=0
 func (h *TransactionHandler) ListTransactions(c *gin.Context) {
 	filter := repository.TransactionFilter{}
 
@@ -58,6 +58,17 @@ func (h *TransactionHandler) ListTransactions(c *gin.Context) {
 		}
 		ct := model.CategoryType(categoryType)
 		filter.CategoryType = &ct
+	}
+
+	// Parse batch_id filter
+	if batchIDStr := c.Query("batch_id"); batchIDStr != "" {
+		batchID, err := strconv.Atoi(batchIDStr)
+		if err != nil {
+			slog.Error("Invalid batch_id in ListTransactions", slog.String("batch_id", batchIDStr), slog.String("error", err.Error()))
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid batch_id"})
+			return
+		}
+		filter.BatchID = &batchID
 	}
 
 	// Parse uncategorized filter

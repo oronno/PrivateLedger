@@ -185,14 +185,17 @@ func (r *TransactionRepository) List(filter TransactionFilter) ([]*model.Transac
 		query += " AND (t.category_id IS NULL OR t.category_source = 0)"
 	}
 
+	// Dates are compared as text, so bind them in the same format they are stored
+	// in. Binding a raw time.Time would append a zone suffix, making a stored
+	// "2025-12-01 00:00:00" sort before a start bound of "2025-12-01 00:00:00 +0000 UTC".
 	if filter.StartDate != nil {
 		query += " AND t.date_posted >= ?"
-		args = append(args, *filter.StartDate)
+		args = append(args, formatDatePosted(*filter.StartDate))
 	}
 
 	if filter.EndDate != nil {
 		query += " AND t.date_posted <= ?"
-		args = append(args, *filter.EndDate)
+		args = append(args, formatDatePosted(*filter.EndDate))
 	}
 
 	// Order by date descending (most recent first)

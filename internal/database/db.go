@@ -18,16 +18,21 @@ type Config struct {
 
 // Open opens a connection to the SQLite database and runs migrations
 func Open(cfg Config) (*sql.DB, error) {
-	// Open database connection
-	db, err := sql.Open("sqlite", cfg.Path)
+	// Open database connection.
+	// Foreign keys are enabled through the DSN so the pragma is applied to every
+	// pooled connection: SQLite disables them by default and the setting is
+	// per-connection, so a one-off "PRAGMA foreign_keys = ON" would only cover
+	// whichever connection happened to run it.
+	db, err := sql.Open("sqlite", cfg.Path+"?_pragma=foreign_keys(1)")
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
 
-	// Enable foreign keys (SQLite disables by default)
-	if _, err := db.Exec("PRAGMA foreign_keys = ON"); err != nil {
+	// Verify the connection works and foreign keys are active
+	var fkEnabled int
+	if err := db.QueryRow("PRAGMA foreign_keys").Scan(&fkEnabled); err != nil || fkEnabled != 1 {
 		db.Close()
-		return nil, fmt.Errorf("failed to enable foreign keys: %w", err)
+		return nil, fmt.Errorf("failed to enable foreign keys (enabled=%d): %v", fkEnabled, err)
 	}
 
 	// Run migrations (create tables if not exist)

@@ -118,6 +118,8 @@ List transactions with optional filters.
 **Query Parameters:**
 - `account_id` (int) - Filter by account
 - `category_id` (int) - Filter by category
+- `category_type` (int) - Filter by category type (1=General, 2=Expense, 3=Income, 4=Investment)
+- `batch_id` (int) - Only transactions from one import batch (see `/api/import/history`)
 - `uncategorized` (bool) - Only uncategorized (true/false)
 - `start_date` (string) - Date range start (YYYY-MM-DD)
 - `end_date` (string) - Date range end (YYYY-MM-DD)
